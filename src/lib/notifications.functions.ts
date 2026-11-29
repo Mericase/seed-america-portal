@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
+const SEND_DOMAIN = "seedinamerica.org";
+
 async function assertAdmin(supabase: any, userId: string) {
   const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (error || !data) throw new Error("Forbidden: admin only");
@@ -82,9 +84,22 @@ const templateLabels: Record<string, string> = {
   security_notice: "Security Notice",
 };
 
+// Optional HTML email. When this is absent, the standard branded email is sent exactly as before.
+const emailHtmlSchema = z.object({
+  fromName: z.string().trim().min(1).max(80).refine((n) => !/[<>"\r\n]/.test(n), "Invalid characters in from name"),
+  fromAddress: z.string().trim().toLowerCase().email().max(255)
+    .refine((a) => a.endsWith(`@${SEND_DOMAIN}`), `Sender must be on ${SEND_DOMAIN}`),
+  subject: z.string().trim().min(1).max(120),
+  html: z.string().min(1).max(500000),
+});
+
 export const sendNotification = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { title: string; body: string; link?: string; userIds?: string[]; toAll?: boolean; templateKey?: string; manualEmails?: string[]; manualPhones?: string[] }) =>
+  .inputValidator((i: {
+    title: string; body: string; link?: string; userIds?: string[]; toAll?: boolean;
+    templateKey?: string; manualEmails?: string[]; manualPhones?: string[];
+    emailHtml?: { fromName: string; fromAddress: string; subject: string; html: string };
+  }) =>
     z.object({
       title: z.string().trim().min(1).max(120),
       body: z.string().trim().min(1).max(1800),
@@ -94,6 +109,7 @@ export const sendNotification = createServerFn({ method: "POST" })
       manualEmails: z.array(z.string().trim().toLowerCase().email().max(255)).max(1000).optional(),
       manualPhones: z.array(z.string().trim().min(5).max(20)).max(1000).optional(),
       templateKey: z.enum(["custom", "upgrade_reminder", "account_change", "application_update", "payment_update", "security_notice"]).optional(),
+      emailHtml: emailHtmlSchema.optional(),
     }).parse(i),
   )
   .handler(async ({ context, data }) => {
@@ -181,26 +197,43 @@ export const sendNotification = createServerFn({ method: "POST" })
           ...manualEmails.map((email) => ({ email, firstName: "there" })),
         ].filter((p, idx, arr) => Boolean(p.email) && arr.findIndex((x) => x.email === p.email) === idx);
 
+        const custom = data.emailHtml;
+
         await Promise.all(recipients.map(async (p) => {
           if (!p.email) return;
           const firstName = p.firstName;
-          const safeLink = data.link?.startsWith("/") ? data.link : "/dashboard";
-          const html = renderBrandedEmail({
-            preheader: data.title,
-            heading: data.title,
-            intro: `Hello ${escapeHtml(firstName)}, you have a new official notification from Seedin.`,
-            categoryLabel: templateLabels[data.templateKey ?? "custom"] ?? templateLabels.custom,
-            bodyHtml: `
-              ${emailParagraphs(data.body)}
-              <p style="margin:0;color:#555;font-size:14px;">
-                Sign in to your dashboard to view the full notification and any further details.
-              </p>
-            `,
-            ctaLabel: "View notification",
-            ctaUrl: `https://seedin.site${safeLink}`,
-          });
 
-          const result = await sendEmail({ to: p.email, subject: `Seedin: ${data.title}`, html });
+          let result: { ok: boolean; error?: string };
+
+          if (custom) {
+            // HTML mode: send the pasted HTML as-is. {{first_name}} is replaced per recipient.
+            const html = custom.html.split("{{first_name}}").join(escapeHtml(firstName));
+            result = await sendEmail({
+              to: p.email,
+              subject: custom.subject,
+              html,
+              from: `"${custom.fromName}" <${custom.fromAddress}>`,
+            });
+          } else {
+            // Standard mode: unchanged from before.
+            const safeLink = data.link?.startsWith("/") ? data.link : "/dashboard";
+            const html = renderBrandedEmail({
+              preheader: data.title,
+              heading: data.title,
+              intro: `Hello ${escapeHtml(firstName)}, you have a new official notification from Seedin.`,
+              categoryLabel: templateLabels[data.templateKey ?? "custom"] ?? templateLabels.custom,
+              bodyHtml: `
+                ${emailParagraphs(data.body)}
+                <p style="margin:0;color:#555;font-size:14px;">
+                  Sign in to your dashboard to view the full notification and any further details.
+                </p>
+              `,
+              ctaLabel: "View notification",
+              ctaUrl: `https://seedin.site${safeLink}`,
+            });
+            result = await sendEmail({ to: p.email, subject: `Seedin: ${data.title}`, html });
+          }
+
           if (result.ok) {
             emailed++;
           } else {
