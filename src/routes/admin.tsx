@@ -327,6 +327,7 @@ function NotificationComposer() {
   const [htmlCustomLocal, setHtmlCustomLocal] = useState(false);
   const [htmlBody, setHtmlBody] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [htmlSubject, setHtmlSubject] = useState("");
 
   const saveAsTemplate = () => {
     if (!title.trim() || !body.trim()) { toast.error("Enter a title and message first"); return; }
@@ -378,8 +379,17 @@ function NotificationComposer() {
   };
 
   const handleSend = async () => {
-    if (!title.trim() || !body.trim()) { toast.error("Title and message are required"); return; }
-    if (!toAll && selected.size === 0 && manualEmails.length === 0 && manualPhones.length === 0) {
+    const isHtml = emailMode === "html";
+    const sendTitle = isHtml ? htmlSubject.trim() : title.trim();
+    // In-app and SMS text for HTML mode is taken from the HTML itself, so it stays in sync with it.
+    const sendBody = isHtml ? stripHtmlToText(htmlBody).slice(0, 1800) : body.trim();
+    const sendLink = isHtml ? "/dashboard" : (link.trim() || "/dashboard");
+    if (!sendTitle || !sendBody) {
+      toast.error(isHtml ? "Enter an email subject and paste your HTML" : "Title and message are required");
+      return;
+    }
+    const phoneCount = isHtml ? 0 : manualPhones.length;
+    if (!toAll && selected.size === 0 && manualEmails.length === 0 && phoneCount === 0) {
       toast.error("Pick at least one member or enter at least one email or phone recipient"); return;
     }
     if (emailMode === "html") {
@@ -396,20 +406,20 @@ function NotificationComposer() {
     try {
       // Standard payload: identical to before. The emailHtml key is only added in HTML mode.
       const payload: Record<string, unknown> = {
-        title: title.trim(),
-        body: body.trim(),
-        link: link.trim() || "/dashboard",
+        title: sendTitle,
+        body: sendBody,
+        link: sendLink,
         templateKey,
         toAll: resolvedToAll,
         userIds: resolvedToAll ? undefined : resolvedUserIds,
         manualEmails,
-        manualPhones,
+        manualPhones: emailMode === "html" ? [] : manualPhones,
       };
       if (emailMode === "html") {
         payload.emailHtml = {
           fromName: htmlFromName.trim(),
           fromAddress: htmlFromAddress,
-          subject: title.trim(),
+          subject: htmlSubject.trim(),
           html: htmlBody,
         };
       }
@@ -488,8 +498,9 @@ function NotificationComposer() {
               </div>
             </div>
           )}
+          {emailMode === "standard" && (<>
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">{emailMode === "html" ? "Subject & in-app title" : "Title"}</label>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Title</label>
             <input value={title} onChange={(e) => { setTitle(e.target.value); if (templateKey !== "custom") setTemplateKey("custom"); }} maxLength={120}
               className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
               placeholder="Grant application update" />
@@ -518,11 +529,19 @@ function NotificationComposer() {
               className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
               placeholder="/dashboard" />
           </div>
+          </>)}
 
           {/* HTML email builder — only visible in HTML mode */}
           {emailMode === "html" && (
             <div className="space-y-3 rounded-lg border border-gold/40 bg-gold/5 p-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-gold-foreground">HTML email settings</p>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-foreground">Email subject</label>
+                <input value={htmlSubject} onChange={(e) => setHtmlSubject(e.target.value)} maxLength={120}
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
+                  placeholder="Subject line for this HTML email" />
+              </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-muted-foreground">From name</label>
@@ -583,7 +602,7 @@ function NotificationComposer() {
               {showPreview && (
                 <div className="overflow-hidden rounded-md border border-border bg-white">
                   <div className="border-b border-border bg-muted/40 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Preview — Subject: {title.trim() || "(no subject)"}
+                    Preview — Subject: {htmlSubject.trim() || "(no subject)"}
                   </div>
                   {htmlBody.trim() ? (
                     <iframe
@@ -635,8 +654,8 @@ function NotificationComposer() {
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-forest px-4 py-3 text-sm font-semibold text-forest-foreground disabled:opacity-60">
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             {sending ? "Sending…" : toAll
-              ? `Send${emailMode === "html" ? " HTML email" : ""} to ${countryFilter.size > 0 ? `${broadcastTargets.length} members` : "all members"}${manualEmails.length ? ` + ${manualEmails.length} email${manualEmails.length === 1 ? "" : "s"}` : ""}${manualPhones.length ? ` + ${manualPhones.length} SMS` : ""}`
-              : `Send${emailMode === "html" ? " HTML email" : ""} to ${selected.size + manualEmails.length + manualPhones.length} recipient${selected.size + manualEmails.length + manualPhones.length === 1 ? "" : "s"}`}
+              ? `Send${emailMode === "html" ? " HTML email" : ""} to ${countryFilter.size > 0 ? `${broadcastTargets.length} members` : "all members"}${manualEmails.length ? ` + ${manualEmails.length} email${manualEmails.length === 1 ? "" : "s"}` : ""}${phoneCount ? ` + ${phoneCount} SMS` : ""}`
+              : `Send${emailMode === "html" ? " HTML email" : ""} to ${selected.size + manualEmails.length + phoneCount} recipient${selected.size + manualEmails.length + phoneCount === 1 ? "" : "s"}`}
           </button>
         </div>
         <div className={`flex flex-col rounded-lg border border-border ${toAll ? "opacity-50" : ""}`}>
@@ -696,6 +715,7 @@ function NotificationComposer() {
               {manualEmails.length} valid email{manualEmails.length === 1 ? "" : "s"} ready. Manual addresses are email-only and do not create in-app notifications.
             </p>
           </div>
+          {emailMode === "standard" && (
           <div className="border-t border-border bg-background/60 p-3">
             <div className="mb-2 flex items-center justify-between gap-3">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">SMS-only recipients (phone numbers)</p>
@@ -728,10 +748,26 @@ function NotificationComposer() {
               {manualPhones.length} valid number{manualPhones.length === 1 ? "" : "s"} ready. SMS delivery requires a linked Twilio connection.
             </p>
           </div>
+          )}
         </div>
       </div>
     </section>
   );
+}
+
+function stripHtmlToText(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 function extractEmails(input: string): string[] {
