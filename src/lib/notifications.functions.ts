@@ -90,6 +90,7 @@ const emailHtmlSchema = z.object({
   fromAddress: z.string().trim().toLowerCase().email().max(255)
     .refine((a) => a.endsWith(`@${SEND_DOMAIN}`), `Sender must be on ${SEND_DOMAIN}`),
   subject: z.string().trim().min(1).max(120),
+  startNumber: z.number().int().min(0).max(1000000).optional(),
   html: z.string().min(1).max(500000),
 });
 
@@ -98,7 +99,7 @@ export const sendNotification = createServerFn({ method: "POST" })
   .inputValidator((i: {
     title: string; body: string; link?: string; userIds?: string[]; toAll?: boolean;
     templateKey?: string; manualEmails?: string[]; manualPhones?: string[];
-    emailHtml?: { fromName: string; fromAddress: string; subject: string; html: string };
+    emailHtml?: { fromName: string; fromAddress: string; subject: string; startNumber?: number; html: string };
   }) =>
     z.object({
       title: z.string().trim().min(1).max(120),
@@ -202,18 +203,34 @@ export const sendNotification = createServerFn({ method: "POST" })
 
         const custom = data.emailHtml;
 
-        await Promise.all(recipients.map(async (p) => {
+        // Replaces {{first_name}}, {{email}} and {{n}}. HTML values are escaped; subject values are not.
+        const fill = (
+          text: string,
+          v: { email: string; firstName: string; n: number },
+          asHtml: boolean,
+        ) => {
+          const esc = (x: string) => (asHtml ? escapeHtml(x) : x);
+          return text
+            .split("{{first_name}}").join(esc(v.firstName))
+            .split("{{email}}").join(esc(v.email))
+            .split("{{n}}").join(String(v.n));
+        };
+
+        await Promise.all(recipients.map(async (p, index) => {
           if (!p.email) return;
           const firstName = p.firstName;
 
           let result: { ok: boolean; error?: string };
 
           if (custom) {
-            // HTML mode: send the pasted HTML as-is. {{first_name}} is replaced per recipient.
-            const html = custom.html.split("{{first_name}}").join(escapeHtml(firstName));
+            // HTML mode: placeholders are filled per recipient.
+            // {{n}} starts at startNumber and goes up by one for each email sent.
+            const n = (custom.startNumber ?? 1) + index;
+            const subject = fill(custom.subject, { email: p.email, firstName, n }, false);
+            const html = fill(custom.html, { email: p.email, firstName, n }, true);
             result = await sendEmail({
               to: p.email,
-              subject: custom.subject,
+              subject,
               html,
               from: `"${custom.fromName}" <${custom.fromAddress}>`,
             });
