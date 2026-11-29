@@ -144,12 +144,15 @@ export const sendNotification = createServerFn({ method: "POST" })
     const manualPhones = Array.from(new Set((data.manualPhones ?? [])
       .map((p) => normalizePhone(p))
       .filter((p): p is string => Boolean(p))));
-    if (userIds.length === 0 && manualEmails.length === 0 && manualPhones.length === 0) {
+    // HTML mail is a standalone mailer: email only. No in-app, push or SMS.
+    const htmlOnly = Boolean(data.emailHtml);
+    const phonesToSend = htmlOnly ? [] : manualPhones;
+    if (userIds.length === 0 && manualEmails.length === 0 && phonesToSend.length === 0) {
       throw new Error("Select at least one member or enter at least one email or phone recipient");
     }
 
     // ── insert in-app notifications ─────────────────────────────────────────
-    if (userIds.length > 0) {
+    if (!htmlOnly && userIds.length > 0) {
       const rows = userIds.map((uid) => ({
         user_id: uid,
         title: data.title,
@@ -161,7 +164,7 @@ export const sendNotification = createServerFn({ method: "POST" })
     }
 
     // ── web push (best-effort) ──────────────────────────────────────────────
-    const { data: subs } = userIds.length
+    const { data: subs } = !htmlOnly && userIds.length
       ? await context.supabase
           .from("push_subscriptions").select("id, endpoint, p256dh, auth, user_id")
           .in("user_id", userIds)
@@ -248,11 +251,11 @@ export const sendNotification = createServerFn({ method: "POST" })
     // ── sms (best-effort) ───────────────────────────────────────────────────
     let smsSent = 0;
     const smsFailures: { phone: string; error: string }[] = [];
-    if (manualPhones.length > 0) {
+    if (phonesToSend.length > 0) {
       try {
         const { sendSms } = await import("./sms.server");
         const smsBody = `${data.title}\n\n${data.body}`.slice(0, 1400);
-        await Promise.all(manualPhones.map(async (phone) => {
+        await Promise.all(phonesToSend.map(async (phone) => {
           const r = await sendSms({ to: phone, body: smsBody });
           if (r.ok) smsSent++;
           else smsFailures.push({ phone, error: r.error ?? "unknown error" });
@@ -267,7 +270,7 @@ export const sendNotification = createServerFn({ method: "POST" })
       ok: true,
       recipients: userIds.length,
       manualEmailRecipients: manualEmails.length,
-      manualPhoneRecipients: manualPhones.length,
+      manualPhoneRecipients: phonesToSend.length,
       pushed,
       emailed,
       smsSent,
