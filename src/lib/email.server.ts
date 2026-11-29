@@ -31,11 +31,14 @@ export async function sendEmail(opts: {
   html: string;
   text?: string;
   replyTo?: string;
+  // Optional per-send sender, e.g. '"Seedin America" <mail@seedinamerica.org>'.
+  // When omitted, the default sender is used exactly as before.
+  from?: string;
 }): Promise<{ ok: boolean; error?: string }> {
 
   const RESEND_API_KEY = serverEnv("RESEND_API_KEY");
   const LOVABLE_API_KEY = serverEnv("LOVABLE_API_KEY");
-  const from = serverEnv("RESEND_FROM") || FROM_ADDRESS;
+  const from = opts.from || serverEnv("RESEND_FROM") || FROM_ADDRESS;
 
   if (!RESEND_API_KEY) {
     console.error("[email] missing RESEND_API_KEY");
