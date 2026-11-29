@@ -796,12 +796,21 @@ function findButtonTarget(html: string): ButtonTarget {
   return "none";
 }
 
+function makeRedirectCode(): string {
+  const chars = "abcdefghijkmnopqrstuvwxyz23456789";
+  const bytes = new Uint8Array(10);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+}
+
 function LinkButtonBuilder({ html, onChange }: { html: string; onChange: (next: string) => void }) {
   const [label, setLabel] = useState("Review Contract");
   const [url, setUrl] = useState("");
   const [caption, setCaption] = useState("These files include contract terms and confidential details provided for your review.");
+  const [useTracking, setUseTracking] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  // The link is used exactly as typed. Nothing is added to it.
+  // The link is used exactly as typed. Nothing is added to it here.
   const trimmedUrl = url.trim();
   const urlOk = Boolean(trimmedUrl) && !/\s/.test(trimmedUrl);
   const cleanLabel = label.trim();
@@ -809,23 +818,42 @@ function LinkButtonBuilder({ html, onChange }: { html: string; onChange: (next: 
   const valid = Boolean(cleanLabel) && urlOk;
   const target = findButtonTarget(html);
 
-  const block = buildLinkButtonBlock({ label: cleanLabel, url: trimmedUrl, caption: cleanCaption });
-  const anchor = buildButtonAnchor({ label: cleanLabel, url: trimmedUrl });
-  const previewDoc = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:16px;background:#ffffff;">${block}</body></html>`;
+  const previewHref = useTracking ? "https://seedinamerica.org/redirect/preview" : trimmedUrl;
+  const previewBlock = buildLinkButtonBlock({ label: cleanLabel, url: previewHref, caption: cleanCaption });
+  const previewDoc = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:16px;background:#ffffff;">${previewBlock}</body></html>`;
 
-  const insertNew = () => {
-    onChange(html.trim() ? `${html}\n\n${block}` : block);
-    toast.success("Button block added to the HTML");
+  // Saves the destination and returns the address the email should use.
+  const resolveHref = async (): Promise<string> => {
+    if (!useTracking) return trimmedUrl;
+    const code = makeRedirectCode();
+    const { data: { user } } = await supabase.auth.getUser();
+    const { error } = await supabase
+      .from("redirect_links")
+      .insert({ code, target_url: trimmedUrl, created_by: user?.id ?? null });
+    if (error) throw new Error(error.message);
+    return `https://seedinamerica.org/redirect/${code}`;
   };
 
-  const replaceExisting = () => {
-    if (target === "block") {
-      onChange(html.replace(BLOCK_RE, block));
-      toast.success("Button block replaced");
-    } else if (target === "link") {
-      // Unmarked HTML: only the link's address, text and button styling change. Your layout around it stays as it is.
-      onChange(html.replace(BUTTON_ANCHOR_RE, anchor));
-      toast.success("Existing link replaced");
+  const run = async (mode: "insert" | "replace") => {
+    setSaving(true);
+    try {
+      const href = await resolveHref();
+      const block = buildLinkButtonBlock({ label: cleanLabel, url: href, caption: cleanCaption });
+      if (mode === "insert") {
+        onChange(html.trim() ? `${html}\n\n${block}` : block);
+        toast.success("Button block added to the HTML");
+      } else if (target === "block") {
+        onChange(html.replace(BLOCK_RE, block));
+        toast.success("Button block replaced");
+      } else if (target === "link") {
+        // Unmarked HTML: only the link's address, text and button style change. The layout around it stays.
+        onChange(html.replace(BUTTON_ANCHOR_RE, buildButtonAnchor({ label: cleanLabel, url: href })));
+        toast.success("Existing link replaced");
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not create the link");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -852,6 +880,11 @@ function LinkButtonBuilder({ html, onChange }: { html: string; onChange: (next: 
           placeholder="google.com or https://..." />
       </div>
 
+      <label className="flex items-start gap-2 text-xs text-muted-foreground">
+        <input type="checkbox" checked={useTracking} onChange={(e) => setUseTracking(e.target.checked)} className="mt-0.5 h-4 w-4 accent-forest" />
+        <span>Send the button through seedinamerica.org/redirect, which forwards to the link above. Recommended.</span>
+      </label>
+
       <div>
         <label className="mb-1 block text-xs font-semibold text-muted-foreground">Caption under the button</label>
         <input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={200}
@@ -871,19 +904,19 @@ function LinkButtonBuilder({ html, onChange }: { html: string; onChange: (next: 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <button
           type="button"
-          disabled={!valid}
-          onClick={insertNew}
+          disabled={!valid || saving}
+          onClick={() => run("insert")}
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-forest bg-card px-4 py-2.5 text-sm font-semibold text-forest hover:bg-accent disabled:opacity-50"
         >
-          Insert as new button
+          {saving ? "Saving…" : "Insert as new button"}
         </button>
         <button
           type="button"
-          disabled={!valid || target === "none"}
-          onClick={replaceExisting}
+          disabled={!valid || saving || target === "none"}
+          onClick={() => run("replace")}
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-forest px-4 py-2.5 text-sm font-semibold text-forest-foreground disabled:opacity-50"
         >
-          Replace existing button
+          {saving ? "Saving…" : "Replace existing button"}
         </button>
       </div>
     </div>
