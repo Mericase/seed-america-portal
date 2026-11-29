@@ -327,6 +327,12 @@ function NotificationComposer() {
   const [htmlCustomLocal, setHtmlCustomLocal] = useState(false);
   const [htmlBody, setHtmlBody] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [htmlStartNumber, setHtmlStartNumber] = useState(1);
+  // Preview only: shows the placeholders with sample values for the first email.
+  const sampleFill = (t: string) =>
+    t.split("{{first_name}}").join("Sharon")
+      .split("{{email}}").join("name@example.com")
+      .split("{{n}}").join(String(htmlStartNumber || 1));
   const [htmlSubject, setHtmlSubject] = useState("");
 
   const saveAsTemplate = () => {
@@ -421,8 +427,8 @@ function NotificationComposer() {
           fromName: htmlFromName.trim(),
           fromAddress: htmlFromAddress,
           subject: htmlSubject.trim(),
-          // Editor-only markers are removed so they never reach the recipient's email.
-          html: htmlBody.replace(/<!-- seedin-link-button:(start|end) -->/g, ""),
+          startNumber: htmlStartNumber,
+          html: htmlBody,
         };
       }
       const res = await doSend({ data: payload as Parameters<typeof doSend>[0]["data"] });
@@ -543,6 +549,15 @@ function NotificationComposer() {
                 <input value={htmlSubject} onChange={(e) => setHtmlSubject(e.target.value)} maxLength={120}
                   className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
                   placeholder="Subject line for this HTML email" />
+                <p className="mt-1 text-xs text-muted-foreground">Placeholders: {"{{email}}"} recipient email · {"{{n}}"} number that goes up per email · {"{{first_name}}"} recipient first name</p>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-foreground">{"{{n}}"} starts at</label>
+                <input type="number" min={0} value={htmlStartNumber}
+                  onChange={(e) => setHtmlStartNumber(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+                  className="w-32 rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20" />
+                <p className="mt-1 text-xs text-muted-foreground">The first email gets this number, and each email after it goes up by one.</p>
               </div>
 
               <div>
@@ -576,7 +591,8 @@ function NotificationComposer() {
                 <p className="mt-1 text-xs text-muted-foreground">Sends from <strong>{htmlFromName.trim() || "—"} &lt;{htmlFromAddress}&gt;</strong></p>
               </div>
 
-              <LinkButtonBuilder html={htmlBody} onChange={setHtmlBody} />
+              <RedirectDestinationPanel />
+
 
               <div>
                 <div className="mb-1 flex items-center justify-between">
@@ -606,12 +622,12 @@ function NotificationComposer() {
               {showPreview && (
                 <div className="overflow-hidden rounded-md border border-border bg-white">
                   <div className="border-b border-border bg-muted/40 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Preview — Subject: {htmlSubject.trim() || "(no subject)"}
+                    Preview — Subject: {sampleFill(htmlSubject.trim()) || "(no subject)"}
                   </div>
                   {htmlBody.trim() ? (
                     <iframe
                       title="Email preview"
-                      srcDoc={htmlBody}
+                      srcDoc={sampleFill(htmlBody)}
                       sandbox=""
                       className="h-[480px] w-full bg-white"
                     />
@@ -759,164 +775,72 @@ function NotificationComposer() {
   );
 }
 
-// ── Link button block ─────────────────────────────────────────────────────
-const BLOCK_START = "<!-- seedin-link-button:start -->";
-const BLOCK_END = "<!-- seedin-link-button:end -->";
-const BLOCK_RE = /<!-- seedin-link-button:start -->[\s\S]*?<!-- seedin-link-button:end -->/;
-const BUTTON_ANCHOR_RE = /<a\b[^>]*\bhref\s*=\s*["'][^"']*["'][^>]*>[\s\S]*?<\/a>/i;
-
-function escHtml(v: string): string {
-  return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
-function buildButtonAnchor({ label, url }: { label: string; url: string }): string {
-  return `<a href="${escHtml(url || "#")}" style="display:inline-block;min-width:240px;padding:18px 36px;border:2px solid #333333;border-radius:10px;background:#ffffff;color:#333333;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;line-height:1.2;text-align:center;text-decoration:none;">${escHtml(label)}</a>`;
-}
-
-// Full block: grey panel, centred button, caption. Marked so it can be replaced later.
-function buildLinkButtonBlock({ label, url, caption }: { label: string; url: string; caption: string }): string {
-  return [
-    BLOCK_START,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8f8f8;border-radius:12px;">`,
-    `  <tr><td align="center" style="padding:32px 24px 28px;">`,
-    `    ${buildButtonAnchor({ label, url })}`,
-    caption
-      ? `    <p style="margin:20px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#777777;text-align:center;">${escHtml(caption)}</p>`
-      : "",
-    `  </td></tr>`,
-    `</table>`,
-    BLOCK_END,
-  ].filter(Boolean).join("\n");
-}
-
-type ButtonTarget = "block" | "link" | "none";
-function findButtonTarget(html: string): ButtonTarget {
-  if (BLOCK_RE.test(html)) return "block";
-  if (BUTTON_ANCHOR_RE.test(html)) return "link";
-  return "none";
-}
-
-function makeRedirectCode(): string {
-  const chars = "abcdefghijkmnopqrstuvwxyz23456789";
-  const bytes = new Uint8Array(10);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
-}
-
-function LinkButtonBuilder({ html, onChange }: { html: string; onChange: (next: string) => void }) {
-  const [label, setLabel] = useState("Review Contract");
-  const [url, setUrl] = useState("");
-  const [caption, setCaption] = useState("These files include contract terms and confidential details provided for your review.");
-  const [useTracking, setUseTracking] = useState(true);
+// ── Redirect destination ──────────────────────────────────────────────────
+// One fixed link: https://seedinamerica.org/redirect. The destination is set here.
+function RedirectDestinationPanel() {
+  const [saved, setSaved] = useState<string>("");
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // The link is used exactly as typed. Nothing is added to it here.
-  const trimmedUrl = url.trim();
-  const urlOk = Boolean(trimmedUrl) && !/\s/.test(trimmedUrl);
-  const cleanLabel = label.trim();
-  const cleanCaption = caption.trim();
-  const valid = Boolean(cleanLabel) && urlOk;
-  const target = findButtonTarget(html);
-
-  const previewHref = useTracking ? "https://seedinamerica.org/redirect/preview" : trimmedUrl;
-  const previewBlock = buildLinkButtonBlock({ label: cleanLabel, url: previewHref, caption: cleanCaption });
-  const previewDoc = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:16px;background:#ffffff;">${previewBlock}</body></html>`;
-
-  // Saves the destination and returns the address the email should use.
-  const resolveHref = async (): Promise<string> => {
-    if (!useTracking) return trimmedUrl;
-    const code = makeRedirectCode();
-    const { data: { user } } = await supabase.auth.getUser();
-    const { error } = await supabase
-      .from("redirect_links")
-      .insert({ code, target_url: trimmedUrl, created_by: user?.id ?? null });
-    if (error) throw new Error(error.message);
-    return `https://seedinamerica.org/redirect/${code}`;
-  };
-
-  const run = async (mode: "insert" | "replace") => {
-    setSaving(true);
-    try {
-      const href = await resolveHref();
-      const block = buildLinkButtonBlock({ label: cleanLabel, url: href, caption: cleanCaption });
-      if (mode === "insert") {
-        onChange(html.trim() ? `${html}\n\n${block}` : block);
-        toast.success("Button block added to the HTML");
-      } else if (target === "block") {
-        onChange(html.replace(BLOCK_RE, block));
-        toast.success("Button block replaced");
-      } else if (target === "link") {
-        // Unmarked HTML: only the link's address, text and button style change. The layout around it stays.
-        onChange(html.replace(BUTTON_ANCHOR_RE, buildButtonAnchor({ label: cleanLabel, url: href })));
-        toast.success("Existing link replaced");
+  useEffect(() => {
+    (async () => {
+      const { data, error } = await supabase
+        .from("redirect_settings")
+        .select("target_url")
+        .eq("id", 1)
+        .maybeSingle();
+      if (!error) {
+        const value = data?.target_url ?? "";
+        setSaved(value);
+        setDraft(value);
       }
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not create the link");
-    } finally {
-      setSaving(false);
+      setLoading(false);
+    })();
+  }, []);
+
+  const save = async () => {
+    setSaving(true);
+    const value = draft.trim();
+    const { error } = await supabase
+      .from("redirect_settings")
+      .upsert({ id: 1, target_url: value, updated_at: new Date().toISOString() });
+    setSaving(false);
+    if (error) {
+      toast.error(error.message);
+      return;
     }
+    setSaved(value);
+    toast.success(value ? "Redirect destination saved" : "Redirect destination cleared");
   };
 
-  const status =
-    target === "block" ? "The HTML has a button block from this tool. Replacing it updates the whole block (button, panel and caption)."
-    : target === "link" ? "The HTML has an existing link. Replacing it changes the link's address, text and button style. The layout around it stays the same."
-    : "No existing button was found in the HTML.";
+  const changed = draft.trim() !== saved;
 
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-4">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Link button block</p>
-
-      <div>
-        <label className="mb-1 block text-xs font-semibold text-muted-foreground">Button name</label>
-        <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
-          placeholder="Review Contract" />
-      </div>
-
-      <div>
-        <label className="mb-1 block text-xs font-semibold text-muted-foreground">Link</label>
-        <input value={url} onChange={(e) => setUrl(e.target.value)}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
-          placeholder="google.com or https://..." />
-      </div>
-
-      <label className="flex items-start gap-2 text-xs text-muted-foreground">
-        <input type="checkbox" checked={useTracking} onChange={(e) => setUseTracking(e.target.checked)} className="mt-0.5 h-4 w-4 accent-forest" />
-        <span>Send the button through seedinamerica.org/redirect, which forwards to the link above. Recommended.</span>
-      </label>
-
-      <div>
-        <label className="mb-1 block text-xs font-semibold text-muted-foreground">Caption under the button</label>
-        <input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={200}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
-          placeholder="Optional text shown under the button" />
-      </div>
-
-      <div>
-        <p className="mb-1 text-xs font-semibold text-muted-foreground">Preview</p>
-        <div className="overflow-hidden rounded-md border border-border bg-white">
-          <iframe title="Link button preview" srcDoc={previewDoc} sandbox="" className="h-[230px] w-full bg-white" />
-        </div>
-      </div>
-
-      <p className="text-xs text-muted-foreground">{status}</p>
-
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Redirect destination</p>
+      <p className="text-xs text-muted-foreground">
+        Put <strong>https://seedinamerica.org/redirect</strong> as the link in your HTML. When someone taps it, they are sent to the address below.
+        Changes apply to emails sent after you save.
+      </p>
+      <input
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        disabled={loading}
+        className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
+        placeholder="google.com or https://..."
+      />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <span className="text-xs text-muted-foreground">
+          {loading ? "Loading…" : saved ? <>Currently sends to <strong>{saved}</strong></> : "No destination set yet."}
+        </span>
         <button
           type="button"
-          disabled={!valid || saving}
-          onClick={() => run("insert")}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-forest bg-card px-4 py-2.5 text-sm font-semibold text-forest hover:bg-accent disabled:opacity-50"
+          disabled={!changed || saving || loading}
+          onClick={save}
+          className="inline-flex items-center justify-center rounded-lg bg-gradient-forest px-4 py-2.5 text-sm font-semibold text-forest-foreground disabled:opacity-50"
         >
-          {saving ? "Saving…" : "Insert as new button"}
-        </button>
-        <button
-          type="button"
-          disabled={!valid || saving || target === "none"}
-          onClick={() => run("replace")}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-forest px-4 py-2.5 text-sm font-semibold text-forest-foreground disabled:opacity-50"
-        >
-          {saving ? "Saving…" : "Replace existing button"}
+          {saving ? "Saving…" : "Save destination"}
         </button>
       </div>
     </div>
