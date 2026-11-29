@@ -368,6 +368,8 @@ function NotificationComposer() {
 
   const manualEmails = useMemo(() => extractEmails(manualEmailText), [manualEmailText]);
   const manualPhones = useMemo(() => extractPhones(manualPhoneText), [manualPhoneText]);
+  // Phone numbers are SMS only, so they don't apply in HTML mode.
+  const phoneCount = emailMode === "html" ? 0 : manualPhones.length;
 
   const htmlFromAddress = `${htmlLocalPart.trim().toLowerCase()}@${SEND_DOMAIN}`;
 
@@ -388,7 +390,6 @@ function NotificationComposer() {
       toast.error(isHtml ? "Enter an email subject and paste your HTML" : "Title and message are required");
       return;
     }
-    const phoneCount = isHtml ? 0 : manualPhones.length;
     if (!toAll && selected.size === 0 && manualEmails.length === 0 && phoneCount === 0) {
       toast.error("Pick at least one member or enter at least one email or phone recipient"); return;
     }
