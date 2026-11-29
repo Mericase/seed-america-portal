@@ -421,7 +421,8 @@ function NotificationComposer() {
           fromName: htmlFromName.trim(),
           fromAddress: htmlFromAddress,
           subject: htmlSubject.trim(),
-          html: htmlBody,
+          // Editor-only markers are removed so they never reach the recipient's email.
+          html: htmlBody.replace(/<!-- seedin-link-button:(start|end) -->/g, ""),
         };
       }
       const res = await doSend({ data: payload as Parameters<typeof doSend>[0]["data"] });
@@ -769,7 +770,7 @@ function escHtml(v: string): string {
 }
 
 function buildButtonAnchor({ label, url }: { label: string; url: string }): string {
-  return `<a href="${escHtml(url || "#")}" target="_blank" style="display:inline-block;min-width:240px;padding:18px 36px;border:2px solid #333333;border-radius:10px;background:#ffffff;color:#333333;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;line-height:1.2;text-align:center;text-decoration:none;">${escHtml(label)}</a>`;
+  return `<a href="${escHtml(url || "#")}" style="display:inline-block;min-width:240px;padding:18px 36px;border:2px solid #333333;border-radius:10px;background:#ffffff;color:#333333;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;line-height:1.2;text-align:center;text-decoration:none;">${escHtml(label)}</a>`;
 }
 
 // Full block: grey panel, centred button, caption. Marked so it can be replaced later.
