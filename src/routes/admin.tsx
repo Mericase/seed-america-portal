@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   Loader2, Search, ShieldAlert, Users, Clock, Ban, FileText,
-  LogOut, ChevronRight, ArrowLeft, Send, Bell, Upload, BookmarkPlus,
+  LogOut, ChevronRight, ArrowLeft, Send, Bell, Upload, BookmarkPlus, Eye, EyeOff,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,6 +40,11 @@ const FILTER_COUNTRIES = [
   { code: "AU", flag: "🇦🇺" },
   { code: "DE", flag: "🇩🇪" },
 ] as const;
+
+// Sender domain is fixed to your registered domain. Only the part before the @ is editable.
+const SEND_DOMAIN = "seedinamerica.org";
+const LOCAL_PRESETS = ["info", "mail", "support", "hello", "noreply"] as const;
+function isValidLocalPart(v: string) { return /^[a-z0-9][a-z0-9._+-]{0,63}$/i.test(v.trim()); }
 
 const notificationTemplates = [
   {
@@ -314,6 +319,15 @@ function NotificationComposer() {
     try { return JSON.parse(localStorage.getItem("seedin_notif_templates") ?? "[]"); } catch { return []; }
   });
 
+  // ── HTML email mode (new) ──
+  // "standard" = exactly the previous behaviour. "html" = the pasted HTML is sent as the email body.
+  const [emailMode, setEmailMode] = useState<"standard" | "html">("standard");
+  const [htmlFromName, setHtmlFromName] = useState("Seedin America");
+  const [htmlLocalPart, setHtmlLocalPart] = useState<string>("info");
+  const [htmlCustomLocal, setHtmlCustomLocal] = useState(false);
+  const [htmlBody, setHtmlBody] = useState("");
+  const [showPreview, setShowPreview] = useState(false);
+
   const saveAsTemplate = () => {
     if (!title.trim() || !body.trim()) { toast.error("Enter a title and message first"); return; }
     const key = `custom_${Date.now()}`;
@@ -354,6 +368,8 @@ function NotificationComposer() {
   const manualEmails = useMemo(() => extractEmails(manualEmailText), [manualEmailText]);
   const manualPhones = useMemo(() => extractPhones(manualPhoneText), [manualPhoneText]);
 
+  const htmlFromAddress = `${htmlLocalPart.trim().toLowerCase()}@${SEND_DOMAIN}`;
+
   const applyTemplate = (template: (typeof notificationTemplates)[number]) => {
     setTemplateKey(template.key);
     setTitle(template.title);
@@ -366,6 +382,11 @@ function NotificationComposer() {
     if (!toAll && selected.size === 0 && manualEmails.length === 0 && manualPhones.length === 0) {
       toast.error("Pick at least one member or enter at least one email or phone recipient"); return;
     }
+    if (emailMode === "html") {
+      if (!htmlFromName.trim()) { toast.error("Enter a from name"); return; }
+      if (!isValidLocalPart(htmlLocalPart)) { toast.error("The part before @ can only use letters, numbers, dots, dashes, underscores or +"); return; }
+      if (!htmlBody.trim()) { toast.error("Paste your HTML email code first"); return; }
+    }
     setSending(true);
     // When "Send to everyone" is checked with country filters, resolve IDs client-side
     const resolvedToAll = toAll && countryFilter.size === 0;
@@ -373,22 +394,30 @@ function NotificationComposer() {
       ? (countryFilter.size > 0 ? broadcastTargets.map((u) => u.id) : undefined)
       : Array.from(selected);
     try {
-      const res = await doSend({
-        data: {
-          title: title.trim(),
-          body: body.trim(),
-          link: link.trim() || "/dashboard",
-          templateKey,
-          toAll: resolvedToAll,
-          userIds: resolvedToAll ? undefined : resolvedUserIds,
-          manualEmails,
-          manualPhones,
-        },
-      });
+      // Standard payload: identical to before. The emailHtml key is only added in HTML mode.
+      const payload: Record<string, unknown> = {
+        title: title.trim(),
+        body: body.trim(),
+        link: link.trim() || "/dashboard",
+        templateKey,
+        toAll: resolvedToAll,
+        userIds: resolvedToAll ? undefined : resolvedUserIds,
+        manualEmails,
+        manualPhones,
+      };
+      if (emailMode === "html") {
+        payload.emailHtml = {
+          fromName: htmlFromName.trim(),
+          fromAddress: htmlFromAddress,
+          subject: title.trim(),
+          html: htmlBody,
+        };
+      }
+      const res = await doSend({ data: payload as Parameters<typeof doSend>[0]["data"] });
       const emailFailures = res.emailFailures?.length ?? 0;
       const smsFailures = res.smsFailures?.length ?? 0;
       const parts = [
-        `${res.emailed} email${res.emailed === 1 ? "" : "s"}`,
+        `${res.emailed} email${res.emailed === 1 ? "" : "s"}${emailMode === "html" ? " (HTML)" : ""}`,
         `${res.smsSent ?? 0} SMS`,
       ];
       if (emailFailures + smsFailures > 0) {
@@ -413,50 +442,71 @@ function NotificationComposer() {
       </div>
       <div className="grid gap-5 p-5 lg:grid-cols-2">
         <div className="space-y-3">
+          {/* Email format switch */}
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Prepared templates</label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {notificationTemplates.map((template) => (
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Email format</label>
+            <div className="inline-flex rounded-lg border border-input bg-background p-1 text-xs">
+              {(["standard", "html"] as const).map((m) => (
                 <button
-                  key={template.key}
+                  key={m}
                   type="button"
-                  onClick={() => applyTemplate(template)}
-                  className={`rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${templateKey === template.key ? "border-forest bg-forest/10 text-forest" : "border-input bg-background text-foreground hover:bg-accent"}`}
+                  onClick={() => setEmailMode(m)}
+                  className={`rounded-md px-3 py-1.5 font-semibold ${emailMode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                 >
-                  {template.label}
+                  {m === "standard" ? "Standard" : "HTML email"}
                 </button>
-              ))}
-              {savedTemplates.map((t) => (
-                <div key={t.key} className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => { setTemplateKey("custom"); setTitle(t.title); setBody(t.body); setLink(t.link); }}
-                    className="flex-1 rounded-lg border border-dashed border-gold/60 bg-gold/5 px-3 py-2 text-left text-xs font-semibold text-gold-foreground transition hover:bg-gold/10"
-                  >
-                    ⭐ {t.label}
-                  </button>
-                  <button type="button" onClick={() => deleteSavedTemplate(t.key)} className="rounded-md border border-input px-2 py-2 text-xs text-muted-foreground hover:text-destructive" title="Delete">×</button>
-                </div>
               ))}
             </div>
           </div>
+
+          {emailMode === "standard" && (
+            <div>
+              <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Prepared templates</label>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {notificationTemplates.map((template) => (
+                  <button
+                    key={template.key}
+                    type="button"
+                    onClick={() => applyTemplate(template)}
+                    className={`rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${templateKey === template.key ? "border-forest bg-forest/10 text-forest" : "border-input bg-background text-foreground hover:bg-accent"}`}
+                  >
+                    {template.label}
+                  </button>
+                ))}
+                {savedTemplates.map((t) => (
+                  <div key={t.key} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => { setTemplateKey("custom"); setTitle(t.title); setBody(t.body); setLink(t.link); }}
+                      className="flex-1 rounded-lg border border-dashed border-gold/60 bg-gold/5 px-3 py-2 text-left text-xs font-semibold text-gold-foreground transition hover:bg-gold/10"
+                    >
+                      ⭐ {t.label}
+                    </button>
+                    <button type="button" onClick={() => deleteSavedTemplate(t.key)} className="rounded-md border border-input px-2 py-2 text-xs text-muted-foreground hover:text-destructive" title="Delete">×</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Title</label>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">{emailMode === "html" ? "Subject & in-app title" : "Title"}</label>
             <input value={title} onChange={(e) => { setTitle(e.target.value); if (templateKey !== "custom") setTemplateKey("custom"); }} maxLength={120}
               className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
               placeholder="Grant application update" />
           </div>
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Message</label>
-              <button
-                type="button"
-                onClick={saveAsTemplate}
-                className="inline-flex items-center gap-1 rounded-md border border-gold/50 bg-gold/10 px-2 py-1 text-xs font-semibold text-gold-foreground hover:bg-gold/20"
-                title="Save current title + message as a template"
-              >
-                <BookmarkPlus className="h-3 w-3" /> Save as template
-              </button>
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{emailMode === "html" ? "Plain-text message (in-app & SMS)" : "Message"}</label>
+              {emailMode === "standard" && (
+                <button
+                  type="button"
+                  onClick={saveAsTemplate}
+                  className="inline-flex items-center gap-1 rounded-md border border-gold/50 bg-gold/10 px-2 py-1 text-xs font-semibold text-gold-foreground hover:bg-gold/20"
+                  title="Save current title + message as a template"
+                >
+                  <BookmarkPlus className="h-3 w-3" /> Save as template
+                </button>
+              )}
             </div>
             <textarea value={body} onChange={(e) => { setBody(e.target.value); if (templateKey !== "custom") setTemplateKey("custom"); }} maxLength={1800} rows={8}
               className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
@@ -468,6 +518,88 @@ function NotificationComposer() {
               className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
               placeholder="/dashboard" />
           </div>
+
+          {/* HTML email builder — only visible in HTML mode */}
+          {emailMode === "html" && (
+            <div className="space-y-3 rounded-lg border border-gold/40 bg-gold/5 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gold-foreground">HTML email settings</p>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-foreground">From name</label>
+                <input value={htmlFromName} onChange={(e) => setHtmlFromName(e.target.value)} maxLength={80}
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
+                  placeholder="Seedin America" />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-foreground">From email</label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={htmlCustomLocal ? "__custom" : htmlLocalPart}
+                    onChange={(e) => {
+                      if (e.target.value === "__custom") { setHtmlCustomLocal(true); setHtmlLocalPart(""); }
+                      else { setHtmlCustomLocal(false); setHtmlLocalPart(e.target.value); }
+                    }}
+                    className="rounded-lg border border-input bg-background px-3 py-2.5 text-sm"
+                  >
+                    {LOCAL_PRESETS.map((p) => <option key={p} value={p}>{p}</option>)}
+                    <option value="__custom">Custom…</option>
+                  </select>
+                  {htmlCustomLocal && (
+                    <input value={htmlLocalPart} onChange={(e) => setHtmlLocalPart(e.target.value)} maxLength={64}
+                      className="w-32 rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
+                      placeholder="name" />
+                  )}
+                  <span className="text-sm text-muted-foreground">@{SEND_DOMAIN}</span>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">Sends from <strong>{htmlFromName.trim() || "—"} &lt;{htmlFromAddress}&gt;</strong></p>
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-xs font-semibold text-muted-foreground">HTML code</label>
+                  <button
+                    type="button"
+                    onClick={() => setShowPreview((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-md border border-input bg-card px-2.5 py-1 text-xs font-semibold text-forest hover:bg-accent"
+                  >
+                    {showPreview ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    {showPreview ? "Hide preview" : "Preview"}
+                  </button>
+                </div>
+                <textarea
+                  value={htmlBody}
+                  onChange={(e) => setHtmlBody(e.target.value)}
+                  rows={12}
+                  spellCheck={false}
+                  placeholder={"Paste your full HTML email here, e.g.\n<!DOCTYPE html>\n<html>...</html>"}
+                  className="w-full resize-y rounded-md border border-input bg-card px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-forest/20"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  This HTML is sent instead of the standard email. In-app notifications and SMS still use the plain-text message above.
+                </p>
+              </div>
+
+              {showPreview && (
+                <div className="overflow-hidden rounded-md border border-border bg-white">
+                  <div className="border-b border-border bg-muted/40 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Preview — Subject: {title.trim() || "(no subject)"}
+                  </div>
+                  {htmlBody.trim() ? (
+                    <iframe
+                      title="Email preview"
+                      srcDoc={htmlBody}
+                      sandbox=""
+                      className="h-[480px] w-full bg-white"
+                    />
+                  ) : (
+                    <p className="px-4 py-10 text-center text-sm text-muted-foreground">Paste HTML above to see the preview.</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className={`rounded-lg border p-3 ${toAll ? "border-forest bg-forest/5" : "border-border"}`}>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={toAll} onChange={(e) => { setToAll(e.target.checked); if (!e.target.checked) setCountryFilter(new Set()); }} className="h-4 w-4 accent-forest" />
@@ -503,8 +635,8 @@ function NotificationComposer() {
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-forest px-4 py-3 text-sm font-semibold text-forest-foreground disabled:opacity-60">
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             {sending ? "Sending…" : toAll
-              ? `Send to ${countryFilter.size > 0 ? `${broadcastTargets.length} members` : "all members"}${manualEmails.length ? ` + ${manualEmails.length} email${manualEmails.length === 1 ? "" : "s"}` : ""}${manualPhones.length ? ` + ${manualPhones.length} SMS` : ""}`
-              : `Send to ${selected.size + manualEmails.length + manualPhones.length} recipient${selected.size + manualEmails.length + manualPhones.length === 1 ? "" : "s"}`}
+              ? `Send${emailMode === "html" ? " HTML email" : ""} to ${countryFilter.size > 0 ? `${broadcastTargets.length} members` : "all members"}${manualEmails.length ? ` + ${manualEmails.length} email${manualEmails.length === 1 ? "" : "s"}` : ""}${manualPhones.length ? ` + ${manualPhones.length} SMS` : ""}`
+              : `Send${emailMode === "html" ? " HTML email" : ""} to ${selected.size + manualEmails.length + manualPhones.length} recipient${selected.size + manualEmails.length + manualPhones.length === 1 ? "" : "s"}`}
           </button>
         </div>
         <div className={`flex flex-col rounded-lg border border-border ${toAll ? "opacity-50" : ""}`}>
@@ -731,4 +863,3 @@ function AdminTagsPanel() {
     </section>
   );
 }
-
