@@ -10,8 +10,9 @@
 const PARKED_HOSTS = new Set(["seedinamerica.org", "www.seedinamerica.org"]);
 
 // Paths that must keep working on the old domain (webhooks, health check,
-// images used inside emails, the push service worker).
-const ALLOWED_PREFIXES = ["/api/", "/email-assets/"];
+// images used inside emails, the push service worker, and the /redirect page
+// that forwards email links to their destination).
+const ALLOWED_PREFIXES = ["/api/", "/email-assets/", "/redirect"];
 const ALLOWED_EXACT = new Set(["/sw.js", "/favicon.ico", "/robots.txt"]);
 
 export function isParkedRequest(request: Request): boolean {
