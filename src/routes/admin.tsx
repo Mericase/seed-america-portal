@@ -801,8 +801,9 @@ function LinkButtonBuilder({ html, onChange }: { html: string; onChange: (next: 
   const [url, setUrl] = useState("");
   const [caption, setCaption] = useState("These files include contract terms and confidential details provided for your review.");
 
+  // The link is used exactly as typed. Nothing is added to it.
   const trimmedUrl = url.trim();
-  const urlOk = /^(https?:\/\/|mailto:)/i.test(trimmedUrl);
+  const urlOk = Boolean(trimmedUrl) && !/\s/.test(trimmedUrl);
   const cleanLabel = label.trim();
   const cleanCaption = caption.trim();
   const valid = Boolean(cleanLabel) && urlOk;
@@ -848,10 +849,7 @@ function LinkButtonBuilder({ html, onChange }: { html: string; onChange: (next: 
         <label className="mb-1 block text-xs font-semibold text-muted-foreground">Link</label>
         <input value={url} onChange={(e) => setUrl(e.target.value)}
           className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-forest/20"
-          placeholder="https://..." />
-        {trimmedUrl && !urlOk && (
-          <p className="mt-1 text-xs text-destructive">The link must start with https:// or mailto:</p>
-        )}
+          placeholder="google.com or https://..." />
       </div>
 
       <div>
