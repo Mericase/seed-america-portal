@@ -7,6 +7,9 @@
 // code never touches, so sending from info@seedinamerica.org keeps working.
 
 // Hostnames that should show the spinner page instead of the site.
+export const REDIRECT_TARGET_URL = "https://seedinamerica.org";
+
+const FULL_SITE_HOSTS = new Set(["seedin.site", "www.seedin.site"]);
 const PARKED_HOSTS = new Set(["seedinamerica.org", "www.seedinamerica.org"]);
 
 // Paths that must keep working on the old domain (webhooks, health check,
@@ -14,6 +17,37 @@ const PARKED_HOSTS = new Set(["seedinamerica.org", "www.seedinamerica.org"]);
 // that forwards email links to their destination).
 const ALLOWED_PREFIXES = ["/api/", "/email-assets/", "/redirect"];
 const ALLOWED_EXACT = new Set(["/sw.js", "/favicon.ico", "/robots.txt"]);
+
+export function isLocalOrPreviewHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host.startsWith("id-preview--") ||
+    host.endsWith(".lovableproject.com")
+  );
+}
+
+export function shouldRedirectHost(hostname: string, pathname = "/"): boolean {
+  const host = hostname.toLowerCase();
+  if (FULL_SITE_HOSTS.has(host)) return false;
+  if (PARKED_HOSTS.has(host)) return false;
+  if (isLocalOrPreviewHost(host)) return false;
+  if (pathname.startsWith("/api/")) return false;
+  return true;
+}
+
+export function getDomainRedirectResponse(request: Request): Response | null {
+  const url = new URL(request.url);
+  if (!shouldRedirectHost(url.hostname, url.pathname)) return null;
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location: REDIRECT_TARGET_URL,
+      "cache-control": "no-store",
+    },
+  });
+}
 
 export function isParkedRequest(request: Request): boolean {
   const url = new URL(request.url);

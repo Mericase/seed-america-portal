@@ -17,6 +17,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import i18n from "../i18n";
 import { I18nextProvider } from "react-i18next";
 import { LanguagePrompt } from "@/components/LanguagePrompt";
+import { REDIRECT_TARGET_URL, shouldRedirectHost } from "@/lib/parked-domain";
 
 function NotFoundComponent() {
   return (
@@ -98,6 +99,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    if (shouldRedirectHost(window.location.hostname, window.location.pathname)) {
+      window.location.replace(REDIRECT_TARGET_URL);
+    }
+  }, []);
   return (
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
