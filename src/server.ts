@@ -72,7 +72,7 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
-    // Any visitor outside seedin.site (e.g. upm.lovable.app) is redirected to seedinamerica.org.
+    // Any visitor outside seedin.site (e.g. upm.lovable.app/*) is redirected to seedinamerica.org/redirect.
     const redirect = getDomainRedirectResponse(request);
     if (redirect) return redirect;
 

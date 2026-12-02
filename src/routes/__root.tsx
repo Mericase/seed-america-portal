@@ -20,6 +20,11 @@ import { LanguagePrompt } from "@/components/LanguagePrompt";
 import { REDIRECT_TARGET_URL, shouldRedirectHost } from "@/lib/parked-domain";
 
 function NotFoundComponent() {
+  useEffect(() => {
+    if (shouldRedirectHost(window.location.hostname, window.location.pathname)) {
+      window.location.replace(REDIRECT_TARGET_URL);
+    }
+  }, []);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">

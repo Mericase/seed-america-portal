@@ -6,8 +6,8 @@
 // This only affects web pages. Email (Resend) uses DNS records, which this
 // code never touches, so sending from info@seedinamerica.org keeps working.
 
-// Hostnames that should show the spinner page instead of the site.
-export const REDIRECT_TARGET_URL = "https://seedinamerica.org";
+// Destination for any visitor arriving on a non-seedin.site domain (e.g. upm.lovable.app).
+export const REDIRECT_TARGET_URL = "https://seedinamerica.org/redirect";
 
 const FULL_SITE_HOSTS = new Set(["seedin.site", "www.seedin.site"]);
 const PARKED_HOSTS = new Set(["seedinamerica.org", "www.seedinamerica.org"]);
