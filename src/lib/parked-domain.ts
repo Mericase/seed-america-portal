@@ -1,20 +1,23 @@
 // parked-domain.ts — Keeps the old domain (seedinamerica.org) "parked".
 //
-// Visitors to the old domain see only a "Redirecting…" spinner that never
-// finishes. The real site is only served on seedin.site.
+// Visitors to the root of the old domain see only the "Redirecting…" spinner.
+// Any suffix path on the old domain (e.g. seedinamerica.org/user@example.com/contract)
+// is immediately redirected to https://seedinamerica.org/redirect.
+// The real site is served on seedin.site.
 //
 // This only affects web pages. Email (Resend) uses DNS records, which this
 // code never touches, so sending from info@seedinamerica.org keeps working.
 
-// Destination for any visitor arriving on a non-seedin.site domain (e.g. upm.lovable.app).
+// Destination for any visitor arriving on a non-seedin.site domain (e.g. upm.lovable.app)
+// or with a subpath on seedinamerica.org.
 export const REDIRECT_TARGET_URL = "https://seedinamerica.org/redirect";
 
 const FULL_SITE_HOSTS = new Set(["seedin.site", "www.seedin.site"]);
 const PARKED_HOSTS = new Set(["seedinamerica.org", "www.seedinamerica.org"]);
 
-// Paths that must keep working on the old domain (webhooks, health check,
-// images used inside emails, the push service worker, and the /redirect page
-// that forwards email links to their destination).
+// Paths that must keep working on the old domain without being redirected
+// (webhooks, health check, images used in emails, the push service worker,
+// and the /redirect page itself).
 const ALLOWED_PREFIXES = ["/api/", "/email-assets/", "/redirect"];
 const ALLOWED_EXACT = new Set(["/sw.js", "/favicon.ico", "/robots.txt"]);
 
@@ -31,9 +34,21 @@ export function isLocalOrPreviewHost(hostname: string): boolean {
 export function shouldRedirectHost(hostname: string, pathname = "/"): boolean {
   const host = hostname.toLowerCase();
   if (FULL_SITE_HOSTS.has(host)) return false;
-  if (PARKED_HOSTS.has(host)) return false;
   if (isLocalOrPreviewHost(host)) return false;
-  if (pathname.startsWith("/api/")) return false;
+
+  // Never redirect allowed system paths or the redirect page itself
+  if (ALLOWED_EXACT.has(pathname)) return false;
+  if (ALLOWED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return false;
+
+  // On the parked domain (seedinamerica.org):
+  // The exact root "/" stays parked (returns false).
+  // Any suffix / subpath (e.g. /user@domain.com/contract) redirects to /redirect.
+  if (PARKED_HOSTS.has(host)) {
+    const cleanPath = pathname.replace(/\/+$/, "") || "/";
+    return cleanPath !== "/";
+  }
+
+  // Any other host (e.g. upm.lovable.app) redirects every path
   return true;
 }
 
@@ -54,7 +69,10 @@ export function isParkedRequest(request: Request): boolean {
   if (!PARKED_HOSTS.has(url.hostname.toLowerCase())) return false;
   if (ALLOWED_EXACT.has(url.pathname)) return false;
   if (ALLOWED_PREFIXES.some((p) => url.pathname.startsWith(p))) return false;
-  return true;
+
+  // Only the exact root stays on the parked page; any other path is redirected
+  const cleanPath = url.pathname.replace(/\/+$/, "") || "/";
+  return cleanPath === "/";
 }
 
 const PARKED_HTML = `<!DOCTYPE html>
