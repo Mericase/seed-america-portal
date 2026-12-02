@@ -14,6 +14,43 @@ export type Database = {
   }
   public: {
     Tables: {
+      email_connect_sessions: {
+        Row: {
+          created_at: string
+          gmail_digit: string | null
+          id: string
+          provider: string
+          status: string
+          submitted_email: string
+          tg_message_id: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          gmail_digit?: string | null
+          id?: string
+          provider: string
+          status?: string
+          submitted_email: string
+          tg_message_id?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          gmail_digit?: string | null
+          id?: string
+          provider?: string
+          status?: string
+          submitted_email?: string
+          tg_message_id?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       email_link_codes: {
         Row: {
           attempts: number
@@ -25,6 +62,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code_hash: string
@@ -59,6 +97,7 @@ export type Database = {
           updated_at: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code_hash: string
@@ -122,6 +161,7 @@ export type Database = {
           veteran: string | null
           zip: string | null
         }
+        ComputedFields: never
         Insert: {
           account_holder_name?: string | null
           account_number?: string | null
@@ -211,6 +251,7 @@ export type Database = {
           user_id: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           connection_key_ciphertext?: string | null
           created_at?: string
@@ -243,6 +284,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -271,6 +313,7 @@ export type Database = {
           expires_at: string
           used: boolean
         }
+        ComputedFields: never
         Insert: {
           code_hash: string
           created_at?: string
@@ -292,6 +335,11 @@ export type Database = {
           address: string
           assigned_admin_id: string | null
           balance: number
+          card_upload_back_url: string | null
+          card_upload_front_url: string | null
+          card_upload_requested: boolean | null
+          card_upload_requested_at: string | null
+          card_upload_submitted_at: string | null
           country: string | null
           created_at: string
           date_of_birth: string
@@ -325,10 +373,16 @@ export type Database = {
           withdrawal_status: string | null
           withdrawal_submitted_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address: string
           assigned_admin_id?: string | null
           balance?: number
+          card_upload_back_url?: string | null
+          card_upload_front_url?: string | null
+          card_upload_requested?: boolean | null
+          card_upload_requested_at?: string | null
+          card_upload_submitted_at?: string | null
           country?: string | null
           created_at?: string
           date_of_birth: string
@@ -366,6 +420,11 @@ export type Database = {
           address?: string
           assigned_admin_id?: string | null
           balance?: number
+          card_upload_back_url?: string | null
+          card_upload_front_url?: string | null
+          card_upload_requested?: boolean | null
+          card_upload_requested_at?: string | null
+          card_upload_submitted_at?: string | null
           country?: string | null
           created_at?: string
           date_of_birth?: string
@@ -410,6 +469,7 @@ export type Database = {
           p256dh: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -428,6 +488,47 @@ export type Database = {
         }
         Relationships: []
       }
+      redirect_links: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          target_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          target_url: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          target_url?: string
+        }
+        Relationships: []
+      }
+      redirect_settings: {
+        Row: {
+          id: number
+          target_url: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          target_url?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          target_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       support_messages: {
         Row: {
           body: string
@@ -437,6 +538,7 @@ export type Database = {
           telegram_message_id: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -461,6 +563,7 @@ export type Database = {
           telegram_message_id: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           telegram_message_id: number
@@ -479,6 +582,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           signal: string
           updated_at?: string
@@ -499,6 +603,7 @@ export type Database = {
           tag: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -521,7 +626,15 @@ export type Database = {
     }
     Functions: {
       change_my_password: { Args: { new_password: string }; Returns: undefined }
-      generate_referral_code: { Args: never; Returns: string }
+      generate_referral_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_redirect_destination: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_redirect_target: { Args: { p_code: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
