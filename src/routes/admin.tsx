@@ -515,7 +515,7 @@ function NotificationComposer() {
           </div>
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{emailMode === "html" ? "Plain-text message (in-app & SMS)" : "Message"}</label>
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Message</label>
               {emailMode === "standard" && (
                 <button
                   type="button"

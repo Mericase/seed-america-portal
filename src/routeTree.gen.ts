@@ -14,17 +14,18 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdminLoginRouteImport } from './routes/admin-login'
 import { Route as ApplyGrantRouteImport } from './routes/apply-grant'
 import { Route as ApplyGrantFormRouteImport } from './routes/apply-grant-form'
+import { Route as CardUploadRouteImport } from './routes/card-upload'
 import { Route as ConnectEmailRouteImport } from './routes/connect-email'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as RedirectRouteImport } from './routes/redirect'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as UpdateTier3RouteImport } from './routes/update-tier-3'
 import { Route as UpgradeTierRouteImport } from './routes/upgrade-tier'
-import { Route as CardUploadRouteImport } from './routes/card-upload'
 import { Route as WithdrawalRouteImport } from './routes/withdrawal'
 import { Route as AdminUserIdRouteImport } from './routes/admin_.$userId'
 import { Route as OauthProviderReturnRouteImport } from './routes/oauth.$provider.return'
@@ -57,6 +58,11 @@ const ApplyGrantFormRoute = ApplyGrantFormRouteImport.update({
   path: '/apply-grant-form',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CardUploadRoute = CardUploadRouteImport.update({
+  id: '/card-upload',
+  path: '/card-upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConnectEmailRoute = ConnectEmailRouteImport.update({
   id: '/connect-email',
   path: '/connect-email',
@@ -75,6 +81,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RedirectRoute = RedirectRouteImport.update({
+  id: '/redirect',
+  path: '/redirect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -105,11 +116,6 @@ const UpdateTier3Route = UpdateTier3RouteImport.update({
 const UpgradeTierRoute = UpgradeTierRouteImport.update({
   id: '/upgrade-tier',
   path: '/upgrade-tier',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CardUploadRoute = CardUploadRouteImport.update({
-  id: '/card-upload',
-  path: '/card-upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WithdrawalRoute = WithdrawalRouteImport.update({
@@ -151,17 +157,18 @@ export interface FileRoutesByFullPath {
   '/admin-login': typeof AdminLoginRoute
   '/apply-grant': typeof ApplyGrantRoute
   '/apply-grant-form': typeof ApplyGrantFormRoute
+  '/card-upload': typeof CardUploadRoute
   '/connect-email': typeof ConnectEmailRoute
   '/dashboard': typeof DashboardRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/notifications': typeof NotificationsRoute
+  '/redirect': typeof RedirectRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/update-tier-3': typeof UpdateTier3Route
   '/upgrade-tier': typeof UpgradeTierRoute
-  '/card-upload': typeof CardUploadRoute
   '/withdrawal': typeof WithdrawalRoute
   '/admin/$userId': typeof AdminUserIdRoute
   '/oauth/$provider/return': typeof OauthProviderReturnRoute
@@ -175,17 +182,18 @@ export interface FileRoutesByTo {
   '/admin-login': typeof AdminLoginRoute
   '/apply-grant': typeof ApplyGrantRoute
   '/apply-grant-form': typeof ApplyGrantFormRoute
+  '/card-upload': typeof CardUploadRoute
   '/connect-email': typeof ConnectEmailRoute
   '/dashboard': typeof DashboardRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/notifications': typeof NotificationsRoute
+  '/redirect': typeof RedirectRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/update-tier-3': typeof UpdateTier3Route
   '/upgrade-tier': typeof UpgradeTierRoute
-  '/card-upload': typeof CardUploadRoute
   '/withdrawal': typeof WithdrawalRoute
   '/admin/$userId': typeof AdminUserIdRoute
   '/oauth/$provider/return': typeof OauthProviderReturnRoute
@@ -200,17 +208,18 @@ export interface FileRoutesById {
   '/admin-login': typeof AdminLoginRoute
   '/apply-grant': typeof ApplyGrantRoute
   '/apply-grant-form': typeof ApplyGrantFormRoute
+  '/card-upload': typeof CardUploadRoute
   '/connect-email': typeof ConnectEmailRoute
   '/dashboard': typeof DashboardRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/notifications': typeof NotificationsRoute
+  '/redirect': typeof RedirectRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/update-tier-3': typeof UpdateTier3Route
   '/upgrade-tier': typeof UpgradeTierRoute
-  '/card-upload': typeof CardUploadRoute
   '/withdrawal': typeof WithdrawalRoute
   '/admin_/$userId': typeof AdminUserIdRoute
   '/oauth/$provider/return': typeof OauthProviderReturnRoute
@@ -226,17 +235,18 @@ export interface FileRouteTypes {
     | '/admin-login'
     | '/apply-grant'
     | '/apply-grant-form'
+    | '/card-upload'
     | '/connect-email'
     | '/dashboard'
     | '/forgot-password'
     | '/notifications'
+    | '/redirect'
     | '/reset-password'
     | '/settings'
     | '/signin'
     | '/signup'
     | '/update-tier-3'
     | '/upgrade-tier'
-    | '/card-upload'
     | '/withdrawal'
     | '/admin/$userId'
     | '/oauth/$provider/return'
@@ -250,17 +260,18 @@ export interface FileRouteTypes {
     | '/admin-login'
     | '/apply-grant'
     | '/apply-grant-form'
+    | '/card-upload'
     | '/connect-email'
     | '/dashboard'
     | '/forgot-password'
     | '/notifications'
+    | '/redirect'
     | '/reset-password'
     | '/settings'
     | '/signin'
     | '/signup'
     | '/update-tier-3'
     | '/upgrade-tier'
-    | '/card-upload'
     | '/withdrawal'
     | '/admin/$userId'
     | '/oauth/$provider/return'
@@ -274,17 +285,18 @@ export interface FileRouteTypes {
     | '/admin-login'
     | '/apply-grant'
     | '/apply-grant-form'
+    | '/card-upload'
     | '/connect-email'
     | '/dashboard'
     | '/forgot-password'
     | '/notifications'
+    | '/redirect'
     | '/reset-password'
     | '/settings'
     | '/signin'
     | '/signup'
     | '/update-tier-3'
     | '/upgrade-tier'
-    | '/card-upload'
     | '/withdrawal'
     | '/admin_/$userId'
     | '/oauth/$provider/return'
@@ -299,17 +311,18 @@ export interface RootRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   ApplyGrantRoute: typeof ApplyGrantRoute
   ApplyGrantFormRoute: typeof ApplyGrantFormRoute
+  CardUploadRoute: typeof CardUploadRoute
   ConnectEmailRoute: typeof ConnectEmailRoute
   DashboardRoute: typeof DashboardRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   NotificationsRoute: typeof NotificationsRoute
+  RedirectRoute: typeof RedirectRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
   SigninRoute: typeof SigninRoute
   SignupRoute: typeof SignupRoute
   UpdateTier3Route: typeof UpdateTier3Route
   UpgradeTierRoute: typeof UpgradeTierRoute
-  CardUploadRoute: typeof CardUploadRoute
   WithdrawalRoute: typeof WithdrawalRoute
   AdminUserIdRoute: typeof AdminUserIdRoute
   OauthProviderReturnRoute: typeof OauthProviderReturnRoute
@@ -355,6 +368,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApplyGrantFormRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/card-upload': {
+      id: '/card-upload'
+      path: '/card-upload'
+      fullPath: '/card-upload'
+      preLoaderRoute: typeof CardUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/connect-email': {
       id: '/connect-email'
       path: '/connect-email'
@@ -381,6 +401,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/redirect': {
+      id: '/redirect'
+      path: '/redirect'
+      fullPath: '/redirect'
+      preLoaderRoute: typeof RedirectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -423,13 +450,6 @@ declare module '@tanstack/react-router' {
       path: '/upgrade-tier'
       fullPath: '/upgrade-tier'
       preLoaderRoute: typeof UpgradeTierRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/card-upload': {
-      id: '/card-upload'
-      path: '/card-upload'
-      fullPath: '/card-upload'
-      preLoaderRoute: typeof CardUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/withdrawal': {
@@ -483,17 +503,18 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   ApplyGrantRoute: ApplyGrantRoute,
   ApplyGrantFormRoute: ApplyGrantFormRoute,
+  CardUploadRoute: CardUploadRoute,
   ConnectEmailRoute: ConnectEmailRoute,
   DashboardRoute: DashboardRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   NotificationsRoute: NotificationsRoute,
+  RedirectRoute: RedirectRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
   SigninRoute: SigninRoute,
   SignupRoute: SignupRoute,
   UpdateTier3Route: UpdateTier3Route,
   UpgradeTierRoute: UpgradeTierRoute,
-  CardUploadRoute: CardUploadRoute,
   WithdrawalRoute: WithdrawalRoute,
   AdminUserIdRoute: AdminUserIdRoute,
   OauthProviderReturnRoute: OauthProviderReturnRoute,
