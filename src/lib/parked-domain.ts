@@ -27,9 +27,12 @@ const LANDING_HTML = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SeedinAmerica Contractors, LLC | National Subcontractor &amp; Procurement Network</title>
+<title>SeedinAmerica Contractors</title>
 <meta name="description" content="SeedinAmerica Contractors, LLC connects vetted independent trade contractors with commercial general contractors and project owners across the United States.">
 <meta name="robots" content="index, follow">
+<meta name="application-name" content="SeedinAmerica Contractors">
+<meta property="og:site_name" content="SeedinAmerica Contractors">
+<meta property="og:title" content="SeedinAmerica Contractors">
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -130,6 +133,25 @@ footer .brand small{color:#94A3B8}
 .legal{margin-top:48px;border-top:1px solid rgba(255,255,255,.12);padding:22px 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:.82rem;color:#94A3B8}
 .legal nav{display:flex;gap:20px;flex-wrap:wrap}
 
+/* About section */
+.about{background:var(--white);border-top:1px solid var(--line)}
+.about-lead{font-size:1.02rem;margin:0}
+.about-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px}
+.about-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.about-card{background:var(--cool);border:1px solid var(--line);border-radius:12px;padding:26px;min-width:0}
+.about-card h3{font-size:1.08rem;margin:0 0 12px}
+.about-card p{margin:0 0 12px;font-size:.94rem}
+.about-card p:last-child{margin-bottom:0}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{position:relative;padding-left:22px;margin-bottom:10px;font-size:.94rem}
+.checks li:last-child{margin-bottom:0}
+.checks li::before{content:"";position:absolute;left:0;top:.5em;width:10px;height:6px;border-left:2px solid var(--amber);border-bottom:2px solid var(--amber);transform:rotate(-45deg)}
+.about-cta{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:40px;text-align:center}
+.about-cta .btn{max-width:100%}
+.about-cta .fine{margin:0}
+@media (max-width:980px){
+  .about-grid,.about-grid-2{grid-template-columns:1fr}
+}
 /* Modals */
 .modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
 .modal[hidden]{display:none}
@@ -176,6 +198,36 @@ footer .brand small{color:#94A3B8}
   .brand small{display:none}
   section.block{padding:56px 0}
 }
+/* Logo */
+.emblem{width:40px;height:40px;flex:none;display:block;object-fit:contain}
+.emblem-tile{background:#FFFFFF;border-radius:8px;padding:4px;width:48px;height:48px}
+
+@media (max-width:1100px){
+  .actions{gap:8px}
+  .actions .btn{padding:9px 12px;font-size:.84rem}
+}
+/* Header: nav moves behind the Menu button below 1400px */
+nav.links a{white-space:nowrap}
+.brand b{white-space:nowrap}
+@media (max-width:1400px){
+  .nav{flex-wrap:wrap;height:auto;padding:14px 0;row-gap:12px}
+  nav.links{display:none}
+  nav.links.open{display:flex;flex-direction:column;gap:0;order:4;width:100%;position:static;background:none;border:0;padding:0}
+  nav.links.open a{padding:10px 0;border-bottom:1px solid var(--line)}
+  .menu-toggle{display:inline-block}
+}
+/* Header layout on smaller screens */
+@media (max-width:980px){
+  .nav{flex-wrap:wrap;height:auto;padding:14px 0;row-gap:12px}
+  nav.links.open{display:flex;flex-direction:column;gap:0;order:4;width:100%;position:static;background:none;border:0;padding:0}
+  nav.links.open a{padding:10px 0;border-bottom:1px solid var(--line)}
+}
+@media (max-width:760px){
+  .actions{order:3;width:100%;justify-content:space-between}
+  .actions .btn-solid{flex:1;justify-content:center;padding:10px 12px;font-size:.88rem}
+  .actions .btn-outline{display:none}
+  .brand svg,.brand img{width:36px;height:36px}
+}
 </style>
 </head>
 <body>
@@ -183,11 +235,7 @@ footer .brand small{color:#94A3B8}
 <header class="site">
   <div class="wrap nav">
     <a class="brand" href="#top" aria-label="SeedinAmerica Contractors home">
-      <svg viewBox="0 0 40 40" aria-hidden="true">
-        <rect x="2" y="2" width="36" height="36" rx="6" fill="#0F2544"/>
-        <path d="M10 28 L20 10 L30 28 Z" fill="none" stroke="#D97706" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M15 28 L20 19 L25 28" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/>
-      </svg>
+      <img class="emblem" src="data:image/png;base64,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" alt="" width="40" height="40">
       <div>
         <b>SeedinAmerica Contractors</b>
         <small>National Subcontractor &amp; Procurement Network</small>
@@ -196,7 +244,7 @@ footer .brand small{color:#94A3B8}
     <nav class="links" id="site-links" aria-label="Primary">
       <a href="#how">How It Works</a>
       <a href="#divisions">Trade Divisions</a>
-      <a href="#explorer">2027 Pipeline</a>
+      <a href="#explorer">Active 2027 Pipeline</a>
       <a href="#standards">Compliance &amp; Standards</a>
       <a href="#about">About</a>
     </nav>
@@ -292,18 +340,56 @@ footer .brand small{color:#94A3B8}
     </div>
   </section>
 
-  <section class="block" id="about" style="padding-top:0">
+  <section class="block about" id="about">
     <div class="wrap">
-      <div class="card" style="display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;padding:40px">
-        <div>
-          <span class="eyebrow">About SeedinAmerica Contractors</span>
-          <h2 style="font-size:1.6rem;margin-bottom:12px">An established national procurement network.</h2>
-          <p class="muted" style="margin:0">SeedinAmerica Contractors, LLC has supported commercial procurement for more than fourteen years, connecting independent trade contractors with general contractors and project owners in every state.</p>
-        </div>
-        <div>
-          <button class="btn btn-solid" type="button" data-open="prequal" style="width:100%;justify-content:center">Request Network Vetting</button>
-          <p class="fine" style="text-align:center">support@seedinamerica.org</p>
-        </div>
+      <div class="section-head">
+        <span class="eyebrow">About SeedinAmerica Contractors</span>
+        <h2>A national procurement intermediary built for commercial construction.</h2>
+        <p class="about-lead">SeedinAmerica Contractors, LLC is an independent third-party procurement and subcontractor matching organization. For more than fourteen years we have connected independent trade contractors with commercial general contractors and project owners across the United States, so that every party in a project works from the same standards, the same paperwork and the same payment rules.</p>
+      </div>
+
+      <div class="about-grid">
+        <article class="about-card">
+          <h3>Our Mission</h3>
+          <p>Make subcontracting on commercial work predictable. Trade contractors should spend their time building, not re-filing the same forms for every general contractor. General contractors should be able to find qualified, insured and capable trade partners without starting from scratch on each project.</p>
+        </article>
+        <article class="about-card">
+          <h3>What We Do</h3>
+          <ul class="checks">
+            <li>Standardized onboarding through one 2027 Subcontractor Master Agreement</li>
+            <li>Exhibit A rate and payment schedules shared across participating GCs</li>
+            <li>W-9 and certificate of insurance compliance review</li>
+            <li>Scope matching by trade division, bonding and insurance capacity</li>
+            <li>Documented change-order protocols and centralized billing</li>
+          </ul>
+        </article>
+        <article class="about-card">
+          <h3>Who We Serve</h3>
+          <p><strong>Trade contractors</strong> across CSI MasterFormat divisions, from sitework and concrete to MEP, roofing and interior finishes.</p>
+          <p><strong>Commercial general contractors</strong> who need vetted trade partners for new builds and renovations.</p>
+          <p><strong>Project owners and developers</strong> who want accountable, documented subcontracting from start to finish.</p>
+        </article>
+      </div>
+
+      <div class="about-grid about-grid-2">
+        <article class="about-card">
+          <h3>How We Operate</h3>
+          <p>Our regional procurement desks handle day-to-day matching, onboarding and billing questions for their territories, so contractors get a person who knows their market rather than a generic help queue. Each desk works from the same master agreement and the same compliance checklist, which keeps terms consistent from one region to the next.</p>
+          <p>Our regional operations hubs are based in Charlotte, NC, Dallas, TX, Chicago, IL and Phoenix, AZ. Together they cover active general contractor and developer relationships in all 50 states.</p>
+        </article>
+        <article class="about-card">
+          <h3>Our Commitments</h3>
+          <ul class="checks">
+            <li><strong>Transparency:</strong> rate schedules, payment terms and scope boundaries are written down before work starts.</li>
+            <li><strong>Accountability:</strong> every change order and billing event has a documented trail in one portal.</li>
+            <li><strong>Fair terms:</strong> standard Net-30 or draw schedule payment options, so cash flow is predictable for trade partners.</li>
+            <li><strong>Respect for your business:</strong> onboard once, then work across participating GCs without repeating the paperwork.</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="about-cta">
+        <p class="fine">Vendor Support: support@seedinamerica.org</p>
       </div>
     </div>
   </section>
@@ -314,11 +400,7 @@ footer .brand small{color:#94A3B8}
   <div class="wrap foot-grid">
     <div>
       <a class="brand" href="#top">
-        <svg viewBox="0 0 40 40" aria-hidden="true">
-          <rect x="2" y="2" width="36" height="36" rx="6" fill="#FFFFFF"/>
-          <path d="M10 28 L20 10 L30 28 Z" fill="none" stroke="#D97706" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M15 28 L20 19 L25 28" fill="none" stroke="#0F2544" stroke-width="2.4" stroke-linejoin="round"/>
-        </svg>
+        <img class="emblem emblem-tile" src="data:image/png;base64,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" alt="" width="44" height="44">
         <div>
           <b>SeedinAmerica Contractors, LLC</b>
           <small>National Subcontractor &amp; Procurement Network</small>
@@ -339,7 +421,7 @@ footer .brand small{color:#94A3B8}
     <div>
       <h4>Support &amp; Compliance</h4>
       <ul>
-        <li>Toll-Free Vendor Desk: <a href="tel:+18007333462" class="mono">+1-800-733-3462</a></li>
+        <li>Toll-Free Vendor Desk: <span class="mono">+1-800-SEEDIN</span></li>
         <li>Vendor Support: <a href="mailto:support@seedinamerica.org">support@seedinamerica.org</a></li>
         <li>Hours: Mon&ndash;Fri, 6:00 AM &ndash; 7:00 PM EST</li>
         <li>Regional Operations Hubs: Charlotte, NC &bull; Dallas, TX &bull; Chicago, IL &bull; Phoenix, AZ</li>
@@ -357,6 +439,66 @@ footer .brand small{color:#94A3B8}
     </div>
   </div>
 </footer>
+
+<div class="modal" id="login-modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <button class="modal-close" type="button" data-close aria-label="Close">&times;</button>
+    <div class="split">
+      <div class="split-side">
+        <span class="eyebrow" style="color:#FBBF24">Secure Access</span>
+        <h3>Vendor &amp; Contract Portal</h3>
+        <p style="margin:0">Your contract packages, Exhibit A rate schedules and change-order records are available to registered trade partners only.</p>
+      </div>
+      <div class="split-form">
+        <h2 id="login-title">SeedinAmerica Contractors &mdash; Vendor &amp; Contract Portal</h2>
+        <span class="secure">256-BIT ENCRYPTED DOCUMENT ACCESS</span>
+        <form id="login-form" novalidate>
+          <label class="field">
+            <span>Company Email Address</span>
+            <input type="email" name="email" placeholder="estimating@yourcompany.com" autocomplete="email" required>
+          </label>
+          <label class="field">
+            <span>Contract / Package ID</span>
+            <input type="text" name="contract" class="mono" placeholder="e.g., SA-2027-8841" autocomplete="off" style="text-transform:uppercase">
+            <small>Located in your onboarding notification email or Exhibit A header.</small>
+          </label>
+          <div class="notice" id="login-status" role="status" aria-live="polite"></div>
+          <button class="btn btn-solid" id="login-submit" type="submit" style="width:100%;justify-content:center">Verify &amp; Open Contract Package</button>
+        </form>
+        <p class="new-contractor">New contractor without a Contract ID? <a href="#" data-open="prequal">Submit a Network Pre-Qualification Request</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="prequal-modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="prequal-title" style="width:min(520px,100%)">
+    <button class="modal-close" type="button" data-close aria-label="Close">&times;</button>
+    <div class="split-form" style="padding:36px">
+      <span class="eyebrow">New Contractors</span>
+      <h2 id="prequal-title">Network Pre-Qualification Request</h2>
+      <p class="muted" style="margin:0 0 20px;font-size:.92rem">Tell us about your company. Our regional desk will review your request and follow up.</p>
+      <form id="prequal-form" novalidate>
+        <label class="field"><span>Company Name</span><input type="text" name="company" autocomplete="organization" required></label>
+        <label class="field"><span>Primary Trade</span><select name="trade" required></select></label>
+        <label class="field"><span>State</span><select name="state" required></select></label>
+        <label class="field"><span>License / COI Status</span>
+          <select name="coi" required>
+            <option value="">Select one</option>
+            <option>Licensed and insured (COI on file)</option>
+            <option>Licensed, COI pending</option>
+            <option>Not yet licensed or insured</option>
+          </select>
+        </label>
+        <label class="field"><span>Contact Email</span><input type="email" name="email" placeholder="estimating@yourcompany.com" autocomplete="email" required></label>
+        <div class="notice" id="prequal-status" role="status" aria-live="polite"></div>
+        <button class="btn btn-solid" type="submit" style="width:100%;justify-content:center">Submit Pre-Qualification Request</button>
+      </form>
+    </div>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -547,7 +689,7 @@ footer .brand small{color:#94A3B8}
       "State: " + v("state"),
       "License / COI Status: " + v("coi"),
       "Contact Email: " + v("email")
-    ].join("\n");
+    ].join(String.fromCharCode(10));
     status.className = "notice success";
     status.textContent = "Your email app should open with this request. If it does not, email support@seedinamerica.org directly.";
     window.location.href = "mailto:support@seedinamerica.org?subject=" + encodeURIComponent("Network Pre-Qualification Request") + "&body=" + encodeURIComponent(body);
@@ -568,12 +710,12 @@ footer .brand small{color:#94A3B8}
   loginForm.addEventListener("submit", function (e) {
     e.preventDefault();
     var contract = loginForm.elements["contract"].value.trim();
-    if (!loginForm.elements["email"].checkValidity()) {
-      loginForm.elements["email"].reportValidity();
-      return;
-    }
     if (!contract) {
       showLoginError();
+      return;
+    }
+    if (!loginForm.elements["email"].checkValidity()) {
+      loginForm.elements["email"].reportValidity();
       return;
     }
     loginSubmit.disabled = true;
@@ -583,66 +725,6 @@ footer .brand small{color:#94A3B8}
   });
 })();
 </script>
-<div class="modal" id="login-modal" hidden>
-  <div class="modal-backdrop" data-close></div>
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="login-title">
-    <button class="modal-close" type="button" data-close aria-label="Close">&times;</button>
-    <div class="split">
-      <div class="split-side">
-        <span class="eyebrow" style="color:#FBBF24">Secure Access</span>
-        <h3>Vendor &amp; Contract Portal</h3>
-        <p style="margin:0">Your contract packages, Exhibit A rate schedules and change-order records are available to registered trade partners only.</p>
-      </div>
-      <div class="split-form">
-        <h2 id="login-title">SeedinAmerica Contractors &mdash; Vendor &amp; Contract Portal</h2>
-        <span class="secure">256-BIT ENCRYPTED DOCUMENT ACCESS</span>
-        <form id="login-form" novalidate>
-          <label class="field">
-            <span>Company Email Address</span>
-            <input type="email" name="email" placeholder="estimating@yourcompany.com" autocomplete="email" required>
-          </label>
-          <label class="field">
-            <span>Contract / Package ID</span>
-            <input type="text" name="contract" class="mono" placeholder="e.g., SA-2027-8841" autocomplete="off" style="text-transform:uppercase">
-            <small>Located in your onboarding notification email or Exhibit A header.</small>
-          </label>
-          <div class="notice" id="login-status" role="status" aria-live="polite"></div>
-          <button class="btn btn-solid" id="login-submit" type="submit" style="width:100%;justify-content:center">Verify &amp; Open Contract Package</button>
-        </form>
-        <p class="new-contractor">New contractor without a Contract ID? <a href="#" data-open="prequal">Submit a Network Pre-Qualification Request</a></p>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal" id="prequal-modal" hidden>
-  <div class="modal-backdrop" data-close></div>
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="prequal-title" style="width:min(520px,100%)">
-    <button class="modal-close" type="button" data-close aria-label="Close">&times;</button>
-    <div class="split-form" style="padding:36px">
-      <span class="eyebrow">New Contractors</span>
-      <h2 id="prequal-title">Network Pre-Qualification Request</h2>
-      <p class="muted" style="margin:0 0 20px;font-size:.92rem">Tell us about your company. Our regional desk will review your request and follow up.</p>
-      <form id="prequal-form" novalidate>
-        <label class="field"><span>Company Name</span><input type="text" name="company" autocomplete="organization" required></label>
-        <label class="field"><span>Primary Trade</span><select name="trade" required></select></label>
-        <label class="field"><span>State</span><select name="state" required></select></label>
-        <label class="field"><span>License / COI Status</span>
-          <select name="coi" required>
-            <option value="">Select one</option>
-            <option>Licensed and insured (COI on file)</option>
-            <option>Licensed, COI pending</option>
-            <option>Not yet licensed or insured</option>
-          </select>
-        </label>
-        <label class="field"><span>Contact Email</span><input type="email" name="email" placeholder="estimating@yourcompany.com" autocomplete="email" required></label>
-        <div class="notice" id="prequal-status" role="status" aria-live="polite"></div>
-        <button class="btn btn-solid" type="submit" style="width:100%;justify-content:center">Submit Pre-Qualification Request</button>
-      </form>
-    </div>
-  </div>
-</div>
-
 </body>
 </html>
 `;
